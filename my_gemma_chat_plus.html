@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemma Chat - Human-like Experience</title>
+    <!-- Tailwind CSS for modern utility styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans JP for premium readability -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for organic and clean icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans JP', 'sans-serif'],
+                    },
+                    colors: {
+                        amber: {
+                            50: '#fffbeb',
+                            100: '#fef3c7',
+                            200: '#fde68a',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        },
+                        warmgray: {
+                            50: '#fafaf9',
+                            100: '#f5f5f4',
+                            200: '#e7e5e4',
+                            700: '#44403c',
+                            800: '#292524',
+                            900: '#1c1917',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background: linear-gradient(135deg, #fdfbf7 0%, #f5f5f0 100%);
+        }
+        /* Custom scrollbar for message area to keep it clean */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: rgba(202, 138, 4, 0.2);
+            border-radius: 20px;
+        }
+        /* Message bounce-in animation */
+        @keyframes messageSlide {
+            0% { opacity: 0; transform: translateY(12px) scale(0.98); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-message {
+            animation: messageSlide 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* Typing indicator bounce */
+        @keyframes dotBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        .typing-dot {
+            animation: dotBounce 1.4s infinite ease-in-out;
+        }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-3 sm:p-6 text-warmgray-800">
+
+<div class="w-full max-w-5xl bg-white/80 backdrop-blur-md rounded-3xl shadow-xl shadow-amber-900/5 border border-amber-100/50 flex flex-col md:flex-row overflow-hidden h-[90vh] max-h-[850px]">
+    
+    <!-- LEFT SIDEBAR: Personalization & Personality settings -->
+    <aside class="w-full md:w-80 bg-stone-50 border-b md:border-b-0 md:border-r border-stone-200/60 p-5 flex flex-col justify-between shrink-0">
+        <div>
+            <!-- App Logo/Title with visual warmth -->
+            <div class="flex items-center space-x-3 mb-6">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-500 to-orange-400 flex items-center justify-center text-white shadow-md shadow-amber-500/20">
+                    <i class="fa-solid fa-leaf text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight tracking-tight text-stone-800">Gemma 4 Plus</h1>
+                    <p class="text-xs text-amber-600 font-medium flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block animate-ping"></span>
+                        人間味のある対話
+                    </p>
+                </div>
+            </div>
+
+            <!-- AI Personality Selector (Gives custom prompt behavior) -->
+            <div class="space-y-4">
+                <label class="text-xs font-bold text-stone-500 uppercase tracking-wider">AIの個性（パーソナリティ）</label>
+                <div class="grid grid-cols-1 gap-2" id="personality-options">
+                    <!-- Kind Counselor -->
+                    <button onclick="selectPersonality('counselor')" id="p-counselor" class="personality-btn active-personality p-3 rounded-2xl border text-left transition-all duration-200 bg-white border-amber-500/30 shadow-sm shadow-amber-500/5 hover:bg-white">
+                        <div class="flex items-center space-x-3">
+                            <div class="text-2xl">🌱</div>
+                            <div>
+                                <h3 class="font-semibold text-sm text-stone-800">共感カウンセラー</h3>
+                                <p class="text-xs text-stone-500">優しく傾聴し、心に寄り添う</p>
+                            </div>
+                        </div>
+                    </button>
+                    <!-- Energetic Friend -->
+                    <button onclick="selectPersonality('friend')" id="p-friend" class="personality-btn p-3 rounded-2xl border border-stone-200/60 text-left transition-all duration-200 bg-transparent hover:bg-stone-100/50">
+                        <div class="flex items-center space-x-3">
+                            <div class="text-2xl">✨</div>
+                            <div>
+                                <h3 class="font-semibold text-sm text-stone-800">フランクな友達</h3>
+                                <p class="text-xs text-stone-500">親しみやすく元気、タメ口歓迎</p>
+                            </div>
+                        </div>
+                    </button>
+                    <!-- Professional Assistant -->
+                    <button onclick="selectPersonality('assistant')" id="p-assistant" class="personality-btn p-3 rounded-2xl border border-stone-200/60 text-left transition-all duration-200 bg-transparent hover:bg-stone-100/50">
+                        <div class="flex items-center space-x-3">
+                            <div class="text-2xl">💼</div>
+                            <div>
+                                <h3 class="font-semibold text-sm text-stone-800">プロアシスタント</h3>
+                                <p class="text-xs text-stone-500">知的で丁寧、論理的解決</p>
+                            </div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Connection Mode Switch (Python Server vs Direct Gemini) -->
+            <div class="mt-6 pt-5 border-t border-stone-200/60 space-y-3">
+                <label class="text-xs font-bold text-stone-500 uppercase tracking-wider">接続モード</label>
+                <div class="bg-stone-200/60 p-1 rounded-xl flex">
+                    <button onclick="setConnectionMode('local')" id="btn-mode-local" class="flex-1 py-1.5 text-xs font-medium rounded-lg text-center transition-all bg-white text-stone-800 shadow-sm">
+                        Pythonサーバー
+                    </button>
+                    <button onclick="setConnectionMode('gemini')" id="btn-mode-gemini" class="flex-1 py-1.5 text-xs font-medium rounded-lg text-center transition-all text-stone-500 hover:text-stone-800">
+                        直接AI (Gemini)
+                    </button>
+                </div>
+
+                <!-- API Key section (hidden by default, shown if direct gemini is active) -->
+                <div id="api-key-container" class="hidden transition-all duration-300">
+                    <input type="password" id="api-key-input" placeholder="Gemini APIキーを入力" class="w-full text-xs p-2.5 rounded-xl border border-stone-200 bg-white focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none transition-all">
+                    <p class="text-[10px] text-stone-400 mt-1">※キーは安全にブラウザ内でのみ利用されます</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- App Footer with clear options -->
+        <div class="mt-4 pt-4 border-t border-stone-200/60 flex items-center justify-between text-xs text-stone-400">
+            <button onclick="clearChatHistory()" class="hover:text-rose-500 transition-colors flex items-center gap-1.5">
+                <i class="fa-regular fa-trash-can"></i> 会話をクリア
+            </button>
+            <div class="flex gap-2">
+                <button onclick="toggleSound()" id="sound-toggle" class="hover:text-amber-500 transition-colors" title="音声を読み上げ">
+                    <i class="fa-solid fa-volume-high text-amber-500"></i>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN CHAT AREA -->
+    <main class="flex-1 flex flex-col justify-between bg-white h-full relative">
+        <!-- Chat Area Header -->
+        <header class="h-16 border-b border-stone-100 px-6 flex items-center justify-between shrink-0">
+            <div class="flex items-center space-x-3">
+                <div class="relative">
+                    <div id="ai-avatar-container" class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center text-xl shadow-inner">
+                        🌱
+                    </div>
+                    <span class="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full"></span>
+                </div>
+                <div>
+                    <h2 id="ai-active-name" class="font-bold text-sm text-stone-800">Gemma Counselor</h2>
+                    <p class="text-[11px] text-stone-400 flex items-center gap-1">
+                        <i class="fa-regular fa-circle-check text-emerald-500"></i> あなたの気持ちを聞かせてください
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Quick UI Controls -->
+            <div class="flex items-center space-x-2 text-stone-400">
+                <div class="text-xs bg-amber-50/70 border border-amber-100 text-amber-700 px-2.5 py-1 rounded-full font-medium" id="status-badge">
+                    接続先: Python (/chat)
+                </div>
+            </div>
+        </header>
+
+        <!-- Chat History Box -->
+        <div id="chat-box" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 custom-scrollbar bg-amber-50/10">
+            
+            <!-- Default Friendly Welcome Message -->
+            <div class="flex items-start space-x-3 animate-message">
+                <div class="w-9 h-9 rounded-full bg-amber-100 flex items-center justify-center text-base shrink-0 shadow-sm">
+                    🌱
+                </div>
+                <div class="max-w-[80%] space-y-1">
+                    <div class="bg-stone-50 text-stone-800 p-4 rounded-3xl rounded-tl-sm border border-stone-200/50 shadow-sm leading-relaxed text-sm">
+                        はじめまして！私の名前はGemma。あなたの言葉をいつでも温かく受け止めます。
+                        今日はどのようなお話をしましょうか？些細なことでもお気軽にどうぞ。
+                    </div>
+                    <p class="text-[10px] text-stone-400 ml-2" id="first-timestamp">たった今</p>
+                </div>
+            </div>
+
+            <!-- Messages will be appended here dynamically -->
+        </div>
+
+        <!-- Invisible/Visible Typing indicator -->
+        <div id="typing-indicator" class="hidden px-6 py-2 flex items-center space-x-3 absolute bottom-24 left-4 bg-white/90 backdrop-blur-sm shadow-md border border-stone-100 rounded-2xl z-10">
+            <div id="ai-typing-avatar" class="w-6 h-6 rounded-full bg-amber-100 flex items-center justify-center text-xs">🌱</div>
+            <div class="flex space-x-1.5 py-1 px-2">
+                <div class="w-2 h-2 bg-amber-500 rounded-full typing-dot"></div>
+                <div class="w-2 h-2 bg-amber-500 rounded-full typing-dot"></div>
+                <div class="w-2 h-2 bg-amber-500 rounded-full typing-dot"></div>
+            </div>
+        </div>
+
+        <!-- Chat Input Area -->
+        <footer class="p-4 sm:p-6 border-t border-stone-100 bg-white shrink-0">
+            <div class="relative bg-stone-50 rounded-2xl border border-stone-200/80 focus-within:border-amber-500 focus-within:ring-2 focus-within:ring-amber-500/10 transition-all p-1">
+                <div class="flex items-end">
+                    <!-- Text Area (Auto-resizable) -->
+                    <textarea id="user-input" rows="1" placeholder="メッセージを入力..." class="flex-1 bg-transparent border-0 outline-none text-sm p-3 resize-none text-stone-800 placeholder-stone-400 focus:ring-0 w-full min-h-[44px] max-h-[160px]" onkeydown="handleKeyPress(event)"></textarea>
+                    
+                    <!-- Utility Actions and Send Button -->
+                    <div class="flex items-center space-x-2 p-1.5">
+                        <!-- Microphone button for human touch -->
+                        <button onclick="toggleSpeechRecognition()" id="mic-btn" class="w-10 h-10 rounded-xl flex items-center justify-center text-stone-400 hover:text-amber-600 hover:bg-amber-50/50 transition-all" title="音声入力">
+                            <i class="fa-solid fa-microphone text-base"></i>
+                        </button>
+                        
+                        <!-- Main Send Button -->
+                        <button onclick="sendMessage()" class="h-10 px-5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-medium text-sm flex items-center space-x-1.5 shadow-md shadow-amber-500/10 transition-all transform hover:-translate-y-0.5 active:translate-y-0">
+                            <span>送信</span>
+                            <i class="fa-regular fa-paper-plane text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Quick Suggestions for comfortable user onboarding -->
+            <div class="flex flex-wrap gap-2 mt-3">
+                <span class="text-xs text-stone-400 py-1 flex items-center"><i class="fa-regular fa-lightbulb mr-1"></i> ヒント:</span>
+                <button onclick="fillSuggestion('最近ちょっと疲れ気味なんだ')" class="text-xs bg-stone-100 hover:bg-amber-50 hover:text-amber-700 text-stone-600 px-3 py-1 rounded-full border border-stone-200/50 transition-all">最近疲れた</button>
+                <button onclick="fillSuggestion('元気になる名言を教えて！')" class="text-xs bg-stone-100 hover:bg-amber-50 hover:text-amber-700 text-stone-600 px-3 py-1 rounded-full border border-stone-200/50 transition-all">元気になる名言</button>
+                <button onclick="fillSuggestion('今日の夕食のおすすめメニューは？')" class="text-xs bg-stone-100 hover:bg-amber-50 hover:text-amber-700 text-stone-600 px-3 py-1 rounded-full border border-stone-200/50 transition-all">夕食のおすすめ</button>
+            </div>
+        </footer>
+    </main>
+</div>
+
+<!-- STYLISH NOTIFICATION TOAST -->
+<div id="toast" class="fixed top-5 right-5 bg-stone-800 text-white px-4 py-2.5 rounded-xl text-xs shadow-lg flex items-center space-x-2 opacity-0 pointer-events-none transition-all duration-300 transform translate-y-2 z-50">
+    <i class="fa-solid fa-info-circle text-amber-400"></i>
+    <span id="toast-text">設定を更新しました</span>
+</div>
+
+<script>
+    // App State Configuration
+    const personalities = {
+        counselor: {
+            name: "Gemma Counselor",
+            avatar: "🌱",
+            welcome: "🌱 あなたの気持ちを聞かせてください。私はここにいますよ。",
+            systemInstruction: "あなたは非常に優しく、共感力に優れたAIカウンセラーです。ユーザーに寄り添い、聞き上手になってください。否定はせず、温かみのある言葉で肯定的な対話を重視してください。返答は親身で、短すぎず長すぎず読みやすい構成にします。",
+            inputPlaceholder: "今日あったことや今の気持ちを聞かせて..."
+        },
+        friend: {
+            name: "フレンド・ジェマ",
+            avatar: "✨",
+            welcome: "✨ ヤッホー！何話す？何でも気軽に喋りかけてね！",
+            systemInstruction: "あなたはフレンドリーで親しみやすい、お茶目で陽気な友達「ジェマ」です。親しみのある日本語（ため口、〜だよ、〜じゃん！など）で話してください。ポジティブで、ユーザーの喜びを自分のことのように喜びます。絵文字を多めに使い、フランクな雑談を提供してください。",
+            inputPlaceholder: "今何してる？何でも喋ろう！..."
+        },
+        assistant: {
+            name: "Gemma Assistant",
+            avatar: "💼",
+            welcome: "💼 知的アシスタントGemmaです。どのような業務や疑問を解決しましょうか？",
+            systemInstruction: "あなたは優秀、丁寧かつ論理的なAIアシスタントです。構造化された解説、明確な結論、有益な提案を心がけてください。敬語を常に美しく使いこなし、ユーザーの知的生産性を最大化するためのサポートを行います。",
+            inputPlaceholder: "質問や、依頼内容を詳しく入力してください..."
+        }
+    };
+
+    let activePersonality = 'counselor';
+    let connectionMode = 'local'; // 'local' = Python Server, 'gemini' = Client-side Gemini API
+    let isSpeechEnabled = true;
+    let recognition = null;
+    let chatHistory = []; // To persist conversation context locally
+
+    // Setup initial timestamp
+    document.getElementById('first-timestamp').innerText = getFormattedTime();
+
+    // Utility functions
+    function getFormattedTime() {
+        const now = new Date();
+        return `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+    }
+
+    function showToast(message) {
+        const toast = document.getElementById('toast');
+        const toastText = document.getElementById('toast-text');
+        toastText.innerText = message;
+        toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
+        toast.classList.add('opacity-100', 'translate-y-0');
+        setTimeout(() => {
+            toast.classList.remove('opacity-100', 'translate-y-0');
+            toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-2');
+        }, 3000);
+    }
+
+    // Auto-growing Textarea logic
+    const textarea = document.getElementById('user-input');
+    textarea.addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = (this.scrollHeight) + 'px';
+    });
+
+    // Handle suggestion pills click
+    function fillSuggestion(text) {
+        textarea.value = text;
+        textarea.style.height = 'auto';
+        textarea.style.height = (textarea.scrollHeight) + 'px';
+        textarea.focus();
+    }
+
+    // Dynamic personality switching logic
+    function selectPersonality(id) {
+        // Toggle active design styles
+        document.querySelectorAll('.personality-btn').forEach(btn => {
+            btn.classList.remove('active-personality', 'bg-white', 'border-amber-500/30', 'shadow-sm', 'shadow-amber-500/5');
+            btn.classList.add('bg-transparent', 'border-stone-200/60');
+        });
+
+        const activeBtn = document.getElementById(`p-${id}`);
+        activeBtn.classList.add('active-personality', 'bg-white', 'border-amber-500/30', 'shadow-sm', 'shadow-amber-500/5');
+        activeBtn.classList.remove('bg-transparent', 'border-stone-200/60');
+
+        activePersonality = id;
+        const config = personalities[id];
+
+        // Update UI Details dynamically
+        document.getElementById('ai-avatar-container').innerText = config.avatar;
+        document.getElementById('ai-typing-avatar').innerText = config.avatar;
+        document.getElementById('ai-active-name').innerText = config.name;
+        document.getElementById('user-input').placeholder = config.inputPlaceholder;
+
+        // Custom Welcome Message inside chat box
+        const chatBox = document.getElementById('chat-box');
+        const welcomeHtml = `
+            <div class="flex items-start space-x-3 animate-message">
+                <div class="w-9 h-9 rounded-full bg-amber-100 flex items-center justify-center text-base shrink-0 shadow-sm">
+                    ${config.avatar}
+                </div>
+                <div class="max-w-[80%] space-y-1">
+                    <div class="bg-stone-50 text-stone-800 p-4 rounded-3xl rounded-tl-sm border border-stone-200/50 shadow-sm leading-relaxed text-sm">
+                        ${config.welcome}
+                    </div>
+                    <p class="text-[10px] text-stone-400 ml-2">${getFormattedTime()}</p>
+                </div>
+            </div>
+        `;
+        chatBox.insertAdjacentHTML('beforeend', welcomeHtml);
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        showToast(`${config.name}にパーソナリティを切り替えました`);
+    }
+
+    // Switch between local Python server and direct Gemini client-side calls
+    function setConnectionMode(mode) {
+        connectionMode = mode;
+        const btnLocal = document.getElementById('btn-mode-local');
+        const btnGemini = document.getElementById('btn-mode-gemini');
+        const apiKeyContainer = document.getElementById('api-key-container');
+        const statusBadge = document.getElementById('status-badge');
+
+        if (mode === 'local') {
+            btnLocal.className = "flex-1 py-1.5 text-xs font-medium rounded-lg text-center transition-all bg-white text-stone-800 shadow-sm";
+            btnGemini.className = "flex-1 py-1.5 text-xs font-medium rounded-lg text-center transition-all text-stone-500 hover:text-stone-800";
+            apiKeyContainer.classList.add('hidden');
+            statusBadge.innerText = "接続先: Python (/chat)";
+            statusBadge.className = "text-xs bg-amber-50/70 border border-amber-100 text-amber-700 px-2.5 py-1 rounded-full font-medium";
+            showToast("接続モードを Pythonサーバー に設定しました");
+        } else {
+            btnGemini.className = "flex-1 py-1.5 text-xs font-medium rounded-lg text-center transition-all bg-white text-stone-800 shadow-sm";
+            btnLocal.className = "flex-1 py-1.5 text-xs font-medium rounded-lg text-center transition-all text-stone-500 hover:text-stone-800";
+            apiKeyContainer.classList.remove('hidden');
+            statusBadge.innerText = "接続先: Gemini API (直通)";
+            statusBadge.className = "text-xs bg-indigo-50/70 border border-indigo-100 text-indigo-700 px-2.5 py-1 rounded-full font-medium";
+            showToast("接続モードを 直接AI(Gemini) に設定しました");
+        }
+    }
+
+    function toggleSound() {
+        isSpeechEnabled = !isSpeechEnabled;
+        const soundBtn = document.getElementById('sound-toggle');
+        if (isSpeechEnabled) {
+            soundBtn.innerHTML = `<i class="fa-solid fa-volume-high text-amber-500"></i>`;
+            showToast("音声読み上げをONにしました");
+        } else {
+            soundBtn.innerHTML = `<i class="fa-solid fa-volume-xmark text-stone-400"></i>`;
+            showToast("音声読み上げをOFFにしました");
+        }
+    }
+
+    function clearChatHistory() {
+        const chatBox = document.getElementById('chat-box');
+        chatBox.innerHTML = '';
+        chatHistory = [];
+        selectPersonality(activePersonality);
+        showToast("会話履歴をリセットしました");
+    }
+
+    // Handle Keyboard press
+    function handleKeyPress(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    }
+
+    // Send Message and handle dynamic response styling
+    async function sendMessage() {
+        const inputDel = document.getElementById('user-input');
+        const message = inputDel.value.trim();
+        if (!message) return;
+
+        const chatBox = document.getElementById('chat-box');
+        const timeStr = getFormattedTime();
+
+        // 1. Render User Message beautifully
+        const userHtml = `
+            <div class="flex items-start justify-end space-x-3 animate-message">
+                <div class="max-w-[80%] space-y-1">
+                    <div class="bg-gradient-to-tr from-amber-500 to-orange-500 text-white p-4 rounded-3xl rounded-tr-sm shadow-md shadow-amber-500/10 text-sm leading-relaxed">
+                        ${escapeHtml(message)}
+                    </div>
+                    <p class="text-[10px] text-stone-400 text-right mr-2">${timeStr}</p>
+                </div>
+                <div class="w-9 h-9 rounded-full bg-gradient-to-br from-stone-200 to-stone-100 flex items-center justify-center text-sm shrink-0 shadow-sm text-stone-600 font-bold">
+                    ME
+                </div>
+            </div>
+        `;
+        
+        chatBox.insertAdjacentHTML('beforeend', userHtml);
+        
+        // Reset and resize input
+        inputDel.value = '';
+        textarea.style.height = 'auto';
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        // Add user turn to context history
+        chatHistory.push({ role: "user", parts: [{ text: message }] });
+
+        // Show typing animation with personality flare
+        const typingIndicator = document.getElementById('typing-indicator');
+        typingIndicator.classList.remove('hidden');
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        try {
+            let aiResponseText = "";
+
+            if (connectionMode === 'local') {
+                // Submit to standard local Python Server
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: message })
+                });
+                const data = await response.json();
+                aiResponseText = data.response;
+            } else {
+                // Direct Client-side call with secure Gemini API interface
+                const apiKey = document.getElementById('api-key-input').value.trim();
+                if (!apiKey) {
+                    throw new Error("APIキーが入力されていません。直接チャットモードを動かすには左側メニューでAPIキーを入力してください。");
+                }
+                aiResponseText = await fetchGeminiResponse(apiKey, message);
+            }
+
+            // Hide typing indicator
+            typingIndicator.classList.add('hidden');
+
+            // 2. Render AI Response with human touch and options
+            renderAIResponse(aiResponseText);
+
+        } catch (error) {
+            typingIndicator.classList.add('hidden');
+            const errorHtml = `
+                <div class="flex items-start space-x-3 animate-message">
+                    <div class="w-9 h-9 rounded-full bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-500 shrink-0">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <div class="max-w-[80%] space-y-1">
+                        <div class="bg-rose-50 text-rose-800 p-4 rounded-3xl rounded-tl-sm border border-rose-100 shadow-sm leading-relaxed text-sm">
+                            <strong>接続にエラーが発生しました。</strong><br>
+                            ${escapeHtml(error.message || "通信エラーが発生しました。")}
+                        </div>
+                    </div>
+                </div>
+            `;
+            chatBox.insertAdjacentHTML('beforeend', errorHtml);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+    }
+
+    // Client-side API generator with exponential backoff and safety rules
+    async function fetchGeminiResponse(apiKey, userMsg) {
+        const systemPrompt = personalities[activePersonality].systemInstruction;
+        
+        // Setup payload containing history for fluid conversations
+        const contentsPayload = [...chatHistory];
+        
+        const payload = {
+            contents: contentsPayload,
+            systemInstruction: {
+                parts: [{ text: systemPrompt }]
+            }
+        };
+
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        // Attempt fetch with exponential backoff helper
+        const response = await fetchWithRetry(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+        const candidate = result.candidates?.[0];
+
+        if (candidate && candidate.content?.parts?.[0]?.text) {
+            return candidate.content.parts[0].text;
+        } else {
+            throw new Error("AIから有効な応答を受け取れませんでした。APIキーの設定を確認してください。");
+        }
+    }
+
+    // Exponential backoff fetching helper
+    async function fetchWithRetry(url, options, retries = 3, delay = 1000) {
+        try {
+            const res = await fetch(url, options);
+            if (!res.ok) {
+                if (res.status === 429 && retries > 0) {
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    return fetchWithRetry(url, options, retries - 1, delay * 2);
+                }
+                throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+            }
+            return res;
+        } catch (err) {
+            if (retries > 0) {
+                await new Promise(resolve => setTimeout(resolve, delay));
+                return fetchWithRetry(url, options, retries - 1, delay * 2);
+            }
+            throw err;
+        }
+    }
+
+    // Render AI Message beautifully with convenient options
+    function renderAIResponse(text) {
+        const chatBox = document.getElementById('chat-box');
+        const config = personalities[activePersonality];
+        const timeStr = getFormattedTime();
+        const msgId = 'msg-' + Date.now();
+
+        // Push AI message into context
+        chatHistory.push({ role: "model", parts: [{ text: text }] });
+
+        const aiHtml = `
+            <div class="flex items-start space-x-3 animate-message">
+                <div class="w-9 h-9 rounded-full bg-amber-100 flex items-center justify-center text-base shrink-0 shadow-sm">
+                    ${config.avatar}
+                </div>
+                <div class="max-w-[80%] space-y-1">
+                    <div class="bg-stone-50 text-stone-800 p-4 rounded-3xl rounded-tl-sm border border-stone-200/50 shadow-sm leading-relaxed text-sm relative group">
+                        <div id="${msgId}-text" class="white-space-pre-wrap">${escapeHtml(text)}</div>
+                        
+                        <!-- Mini Interactive Tools: Copy & TTS on Hover (Desktop) or always visible -->
+                        <div class="flex items-center space-x-2 mt-2 pt-2 border-t border-stone-200/40 text-xs text-stone-400 opacity-80 transition-opacity">
+                            <button onclick="copyToClipboard('${msgId}')" class="hover:text-amber-600 transition-colors flex items-center gap-1">
+                                <i class="fa-regular fa-copy"></i> コピー
+                            </button>
+                            <button onclick="speakText('${msgId}')" class="hover:text-amber-600 transition-colors flex items-center gap-1">
+                                <i class="fa-solid fa-volume-high"></i> 音声で再生
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-[10px] text-stone-400 ml-2">${timeStr}</p>
+                </div>
+            </div>
+        `;
+
+        chatBox.insertAdjacentHTML('beforeend', aiHtml);
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        // Auto Voice Output if enabled
+        if (isSpeechEnabled) {
+            speakRawText(text);
+        }
+    }
+
+    // Escape dynamic HTML text safely
+    function escapeHtml(str) {
+        return str
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;")
+            .replace(/\n/g, "<br>");
+    }
+
+    // Copy Text util helper
+    function copyToClipboard(id) {
+        const el = document.getElementById(`${id}-text`);
+        const textToCopy = el.innerText || el.textContent;
+
+        const dummy = document.createElement("textarea");
+        document.body.appendChild(dummy);
+        dummy.value = textToCopy;
+        dummy.select();
+        document.execCommand("copy");
+        document.body.removeChild(dummy);
+
+        showToast("テキストをクリップボードにコピーしました");
+    }
+
+    // Text to Speech playback implementation (Web Speech API)
+    function speakText(id) {
+        const el = document.getElementById(`${id}-text`);
+        const rawText = el.innerText || el.textContent;
+        speakRawText(rawText);
+    }
+
+    function speakRawText(text) {
+        if ('speechSynthesis' in window) {
+            // Stop any ongoing speeches
+            window.speechSynthesis.cancel();
+            
+            // Clean text from emoji tags for fluid speech flow
+            const cleanText = text.replace(/[\u2700-\u27BF]|[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDD00-\uDFFF]/g, '');
+            
+            const utterance = new SpeechSynthesisUtterance(cleanText);
+            utterance.lang = 'ja-JP';
+            
+            // Map personality to vocal tone
+            if (activePersonality === 'friend') {
+                utterance.pitch = 1.2;
+                utterance.rate = 1.15;
+            } else if (activePersonality === 'counselor') {
+                utterance.pitch = 0.95;
+                utterance.rate = 0.95;
+            } else {
+                utterance.pitch = 1.0;
+                utterance.rate = 1.0;
+            }
+
+            window.speechSynthesis.speak(utterance);
+        } else {
+            showToast("お使いのブラウザは音声読み上げに対応していません。");
+        }
+    }
+
+    // Voice recognition (Web Speech API) input capabilities
+    function toggleSpeechRecognition() {
+        if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+            showToast("お使いのブラウザは音声認識に対応していません。");
+            return;
+        }
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        
+        if (recognition) {
+            recognition.stop();
+            recognition = null;
+            document.getElementById('mic-btn').innerHTML = `<i class="fa-solid fa-microphone text-base"></i>`;
+            document.getElementById('mic-btn').classList.remove('bg-rose-50', 'text-rose-500');
+            showToast("音声認識を終了しました");
+            return;
+        }
+
+        recognition = new SpeechRecognition();
+        recognition.lang = 'ja-JP';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        recognition.onstart = function() {
+            document.getElementById('mic-btn').innerHTML = `<i class="fa-solid fa-circle-stop text-rose-500 animate-pulse text-base"></i>`;
+            document.getElementById('mic-btn').classList.add('bg-rose-50');
+            showToast("話しかけてください...");
+        };
+
+        recognition.onerror = function(event) {
+            console.error("Speech Recognition Error", event.error);
+            showToast("音声がうまく聞き取れませんでした");
+            stopRecognitionUI();
+        };
+
+        recognition.onend = function() {
+            stopRecognitionUI();
+        };
+
+        recognition.onresult = function(event) {
+            const voiceResult = event.results[0][0].transcript;
+            if (voiceResult) {
+                textarea.value = voiceResult;
+                textarea.focus();
+                textarea.style.height = (textarea.scrollHeight) + 'px';
+                showToast("音声をテキストに変換しました");
+            }
+        };
+
+        recognition.start();
+    }
+
+    function stopRecognitionUI() {
+        recognition = null;
+        document.getElementById('mic-btn').innerHTML = `<i class="fa-solid fa-microphone text-base"></i>`;
+        document.getElementById('mic-btn').classList.remove('bg-rose-50');
+    }
+</script>
+</body>
+</html>
